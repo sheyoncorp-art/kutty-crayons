@@ -144,6 +144,10 @@ a.game:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
       <div class="art" data-art="peekaboo"></div>
       <div class="info"><div><b>Peekaboo</b><small>Catch the hiding friends · ஒளிந்து விளையாடு</small></div></div>
     </a>
+    <a class="game" href="count/" style="--bg:#d8f6e3;--btn:#2ec27e"><span class="new">NEW</span>
+      <div class="art" data-art="count"></div>
+      <div class="info"><div><b>Number Hop</b><small>Learn 1 to 20 in order · எண் வரிசை</small></div></div>
+    </a>
   </div>
   <p class="foot">Tip: tap ⋮ → Add to Home screen to keep these games on the phone.</p>
 </main>
@@ -169,6 +173,7 @@ const ART={
  shapes(c){K.rrect(c,10,20,80,60,10);K.fs(c,"#a0643c","#fff",2);c.fillStyle="#4d2e18";c.beginPath();c.arc(32,50,13,0,7);c.fill();c.beginPath();c.moveTo(68,36);c.lineTo(82,62);c.lineTo(54,62);c.closePath();c.fill();c.fillStyle="#3a9df0";c.beginPath();c.moveTo(68,12);c.lineTo(82,38);c.lineTo(54,38);c.closePath();c.fill()},
  music(c){["#ff5a5f","#ff9f1c","#ffcc33","#2ec27e","#3a9df0","#8e6cff"].forEach((col,i)=>{K.rrect(c,12+i*13,22+i*3,10,62-i*6,4);K.fs(c,col,"#fff",1.4)});K.seg(c,60,90,88,80,"#a0643c",3);K.circ(c,58,90,5,"#ff5a5f")},
  peekaboo(c){c.fillStyle="#9be15d";c.fillRect(0,0,100,100);[[28,62],[72,62]].forEach((p,i)=>{K.ell(c,p[0],p[1]+10,18,6,"#5b3a20");c.save();c.beginPath();c.rect(0,0,100,p[1]+10);c.clip();K.animal(c,i?"mouse":"bunny",p[0],p[1]-4,.85,i===0,0,false);c.restore()})},
+ count(c){const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,"#9fe0ff");g.addColorStop(1,"#3aa8e0");c.fillStyle=g;c.fillRect(0,0,100,100);[[22,70,"11"],[46,50,"12"],[72,34,"13"]].forEach(p=>{K.circ(c,p[0],p[1],11,"#7fd36a","#fff",2);c.font="800 10px 'Baloo Thambi 2',sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#fff";c.fillText(p[2],p[0],p[1]+1)});K.ell(c,72,22,9,7,"#56c25a","#2e8a3c",1);K.circ(c,67,16,3,"#fff");K.circ(c,77,16,3,"#fff");K.circ(c,67,16,1.4,"#2b2540");K.circ(c,77,16,1.4,"#2b2540")},
  puzzle(c){const s=["sun","tree","car","house"];s.forEach((n,i)=>{const x=30+(i%2)*40,y=30+Math.floor(i/2)*40,o=i===3?4:0;rrect(c,x-19+o,y-19+o,38,38,4);fs(c,"#fff","rgba(43,37,64,.25)",1);at(c,n,x+o,y+o,30)})}};
 document.querySelectorAll("[data-art]").forEach(el=>{const r=el.getBoundingClientRect();const w=r.width||200,h=w*10/16;const cv=K.canvas(c=>{c.save();c.translate(50,50);c.scale(1,1);c.translate(-50,-50);ART[el.dataset.art](c);c.restore()},h);cv.style.width="auto";cv.style.height="100%";el.append(cv)});
 })();

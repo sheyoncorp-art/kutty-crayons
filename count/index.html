@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Number Hop</title>
+<meta name="theme-color" content="#fff6ea">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+#area{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding-bottom:8px}
+.start{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.start h2{margin:0;font-size:30px;font-weight:800}
+.start p{margin:0;color:var(--muted);font-weight:700;font-size:16px;max-width:32ch}
+.start .art{display:flex;gap:6px;align-items:flex-end}
+.line{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:640px}
+.line i{font-style:normal;min-width:30px;height:30px;padding:0 4px;border-radius:9px;background:#efe9fa;color:#a49cbd;font:800 16px/30px var(--font);text-align:center;transition:transform .2s}
+.line i.on{background:#2ec27e;color:#fff}.line i.now{background:#ff6b5a;color:#fff;transform:scale(1.35)}
+.pond{position:relative;width:100%;flex:1;min-height:0;border-radius:28px;background:radial-gradient(circle at 30% 20%,#9fe0ff,#3aa8e0);box-shadow:inset 0 0 0 4px #fff;overflow:hidden}
+.stone{position:absolute;width:var(--sz);height:var(--sz);margin:calc(var(--sz)/-2) 0 0 calc(var(--sz)/-2);border-radius:50%;border:4px solid #fff;background:#a7b1c2;box-shadow:0 5px 0 rgba(43,37,64,.25);font:800 calc(var(--sz)*.42)/1 var(--font);color:#2b2540;cursor:pointer;padding:0}
+.stone.done{background:#7fd36a;color:#fff}.stone.hint{animation:pulse .8s ease-in-out infinite;box-shadow:0 0 0 6px #ffd166}
+.frog{position:absolute;width:var(--fz);height:var(--fz);margin:calc(var(--fz)*-1.05) 0 0 calc(var(--fz)/-2);transition:left .35s cubic-bezier(.3,1.4,.5,1),top .35s cubic-bezier(.3,1.4,.5,1);pointer-events:none;z-index:3}
+.frog canvas{width:100%;height:100%}
+.train{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;justify-content:center;transition:transform 1.6s ease-in}
+.train.go{transform:translateX(120vw)}
+.wag{width:var(--wz);height:calc(var(--wz)*.85);border-radius:14px;border:4px solid #fff;background:var(--c);box-shadow:0 4px 0 rgba(43,37,64,.2);font:800 calc(var(--wz)*.45)/1 var(--font);color:#fff;display:grid;place-items:center;position:relative;text-shadow:0 2px 0 rgba(43,37,64,.25)}
+.wag::before,.wag::after{content:"";position:absolute;bottom:-12px;width:16px;height:16px;border-radius:50%;background:#2b2540;border:3px solid #fff}.wag::before{left:10%}.wag::after{right:10%}
+.wag.gap{background:#fff;color:#ff6b5a;border:4px dashed #ff8fb8}
+.wag.eng{background:#ff6b5a;font-size:calc(var(--wz)*.5)}
+.opts{display:flex;gap:14px;margin-top:22px}
+.opt{width:clamp(70px,20vw,96px);height:clamp(70px,20vw,96px);border-radius:26px;border:4px solid #fff;background:var(--c);color:#fff;font:800 clamp(34px,10vw,48px)/1 var(--font);box-shadow:0 5px 0 rgba(43,37,64,.18);cursor:pointer;text-shadow:0 2px 0 rgba(43,37,64,.25)}
+#dc{border-radius:26px;background:#fff;box-shadow:0 8px 20px rgba(43,37,64,.12),0 0 0 4px #fff;touch-action:none}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;width:100%;max-width:620px}
+.lv{border:4px solid #fff;border-radius:24px;background:var(--c);color:#fff;padding:14px 8px;cursor:pointer;box-shadow:0 5px 0 rgba(43,37,64,.18);display:flex;flex-direction:column;align-items:center;gap:2px}
+.lv b{font:800 26px/1 var(--font)}.lv span{font:700 14px/1.2 var(--font);opacity:.95}.lv i{font-style:normal;color:#fff6c9;letter-spacing:2px;min-height:18px}
+.lv[disabled]{opacity:.45;cursor:not-allowed}
+.langs{display:flex;gap:8px}
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="gh">
+    <a class="stk" href="../" style="--c:var(--lilac)" aria-label="All games" id="bHome"></a>
+    <div class="card"><div class="txt"><span class="lbl" id="lbl">Number Hop · எண் வரிசை</span><p class="say" id="say"></p></div><button class="hear" id="bHear" aria-label="Say it again"></button></div>
+    <button class="stk" id="bSound" style="--c:var(--sun)"></button>
+  </header>
+  <div class="rounds" id="rounds"></div>
+  <div id="area"></div>
+</div>
+<div id="overlay"></div>
+<script src="../shared/kit.js"></script>
+<script>
+(function(){
+"use strict";
+const K=Kit,$=K.$,area=$("#area"),{circ,ell,rrect,fs,seg,poly}=K,PI=Math.PI,TAU=PI*2;
+$("#bHome").innerHTML=K.HOME;$("#bHear").innerHTML=K.HEAR;K.soundButton($("#bSound"));
+let sayText="",run=0,round=0,mistakes=0,TOTAL=5;
+function say(t,parts){sayText=parts||t;$("#say").textContent=t;K.speak(sayText)}
+$("#bHear").onclick=()=>K.speak(sayText);
+function dots(){$("#rounds").innerHTML=Array.from({length:TOTAL},(_,i)=>`<i class="${i<round?"on":i===round?"cur":""}"></i>`).join("")}
+function finishScreen(title,line,small,artName){K.confetti(70);K.speak(title.toLowerCase()+"! "+line);
+  $("#overlay").innerHTML=`<div class="done" style="--doneBg:#2ec27e"><h1>${title}</h1><div class="big" id="bigArt"></div><p>${line}<small>${small}</small></p><div class="stars">★★★</div><div class="btns"><button class="pill b" id="dAgain">Play again</button><a class="pill a" href="../" style="text-decoration:none">All games</a></div></div>`;
+  $("#bigArt").append(K.art(artName,200));$("#dAgain").onclick=()=>{$("#overlay").innerHTML="";begin()};}
+
+const EN=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
+const TA=[null,["ஒன்று","ondru"],["இரண்டு","irandu"],["மூன்று","moondru"],["நான்கு","naangu"],["ஐந்து","ainthu"],["ஆறு","aaru"],["ஏழு","ezhu"],["எட்டு","ettu"],["ஒன்பது","onbathu"],["பத்து","pathu"],["பதினொன்று","pathinondru"],["பன்னிரண்டு","pannirandu"],["பதிமூன்று","pathimoondru"],["பதினான்கு","pathinaangu"],["பதினைந்து","pathinainthu"],["பதினாறு","pathinaaru"],["பதினேழு","pathinezhu"],["பதினெட்டு","pathinettu"],["பத்தொன்பது","patthonbathu"],["இருபது","irubathu"]];
+const LEVELS=[{a:1,b:5,c:"#ff6b5a"},{a:1,b:10,c:"#ff9f1c"},{a:6,b:12,c:"#2ec27e"},{a:10,b:15,c:"#3a9df0"},{a:11,b:20,c:"#8e6cff"},{a:1,b:20,c:"#ff7ac6"}];
+const COLS=["#ff5a5f","#ff9f1c","#f0b400","#2ec27e","#18b3b3","#3a9df0","#8e6cff","#ff7ac6"];
+let lang=K.store.get("nh_lang","en"),prog=K.store.get("nh_prog",{open:1,stars:{}}),L=null,lv=0,acts=[],ai=0;TOTAL=3;
+function sayNum(n){const p=[];if(lang!=="ta")p.push({t:EN[n]});if(lang!=="en")p.push({t:TA[n][0],ta:TA[n][1]});K.speak(p)}
+function nextQ(n){return lang==="ta"?[{t:TA[n][0]+" க்கு அடுத்து?",ta:TA[n][1]+" kku aduthu?"}]:[{t:`What comes after ${EN[n]}?`}]}
+function line(a,b){return`<div class="line" id="line">${Array.from({length:b-a+1},(_,i)=>`<i id="ln${a+i}">${a+i}</i>`).join("")}</div>`}
+function light(n,now){const e=$("#ln"+n);if(!e)return;document.querySelectorAll(".line i.now").forEach(x=>x.classList.remove("now"));e.classList.add("on");if(now)e.classList.add("now")}
+async function countAlong(a,b,onEach){const my=run;document.querySelectorAll(".line i").forEach(x=>x.classList.remove("on","now"));for(let n=a;n<=b;n++){if(my!==run)return false;light(n,true);onEach&&onEach(n);sayNum(n);K.sfx.count(n%10);await new Promise(r=>setTimeout(r,lang==="both"?1500:850))}document.querySelectorAll(".line i.now").forEach(x=>x.classList.remove("now"));return my===run}
+function frogArt(happy){return K.canvas(c=>{ell(c,50,62,34,28,"#56c25a","#2e8a3c",2);ell(c,50,70,22,14,"#c9f2b5");for(const k of[-1,1]){circ(c,50+k*18,34,13,"#56c25a","#2e8a3c",2);circ(c,50+k*18,34,8,"#fff");circ(c,50+k*18+1,35,4.4,K.INK);circ(c,50+k*18+2.5,33,1.4,"#fff");ell(c,50+k*30,86,10,5,"#56c25a","#2e8a3c",1.5)}
+  c.beginPath();c.arc(50,56,happy?13:10,.15*PI,.85*PI);c.strokeStyle=K.INK;c.lineWidth=2.4;c.lineCap="round";c.stroke();c.globalAlpha=.5;circ(c,30,58,4,"#ff8fb8");circ(c,70,58,4,"#ff8fb8");c.globalAlpha=1},120)}
+
+/* ---------- level map ---------- */
+function levels(){run++;$("#lbl").textContent="Number Hop · எண் வரிசை";round=0;$("#rounds").innerHTML="";
+  area.innerHTML=`<div class="start" style="width:100%"><div class="art" id="sArt"></div><h2>Number Hop</h2><p>Learn numbers in the right order, all the way to 20!</p>
+   <div class="langs tabs" role="group" aria-label="Counting voice"><button id="lgEn" aria-pressed="${lang==="en"}">English</button><button id="lgTa" aria-pressed="${lang==="ta"}">தமிழ்</button><button id="lgBo" aria-pressed="${lang==="both"}">Both</button></div>
+   <div class="levels" id="levels"></div></div>`;
+  $("#sArt").append(frogArt(true));
+  LEVELS.forEach((L2,i)=>{const b=document.createElement("button");b.className="lv";b.id="lv"+i;b.style.setProperty("--c",L2.c);b.disabled=i>=prog.open;const st=prog.stars[i]||0;
+    b.innerHTML=`<span>Level ${i+1}</span><b>${L2.a}–${L2.b}</b><i>${i>=prog.open?"🔒":st?"★".repeat(st):""}</i>`;b.onclick=()=>{K.actx();K.sfx.pop();startLevel(i)};$("#levels").append(b)});
+  [["lgEn","en"],["lgTa","ta"],["lgBo","both"]].forEach(([id,v])=>$("#"+id).onclick=()=>{lang=v;K.store.set("nh_lang",v);levels();sayNum(3)});
+  say("Pick a level!");}
+function startLevel(i){lv=i;L=LEVELS[i];acts=["hop","train","dots"];ai=0;round=0;mistakes=0;$("#lbl").textContent=`Level ${i+1} · ${L.a} to ${L.b}`;runAct()}
+function runAct(){run++;round=ai;dots();({hop,train,dots:dotsAct})[acts[ai]]()}
+function actDone(){K.sfx.yay();K.toast(K.praise());ai++;const my=run;setTimeout(()=>{if(my!==run)return;if(ai>=acts.length)levelDone();else runAct()},900)}
+function levelDone(){round=TOTAL;dots();const st=mistakes<=1?3:mistakes<=4?2:1;prog.stars[lv]=Math.max(prog.stars[lv]||0,st);prog.open=Math.max(prog.open,Math.min(LEVELS.length,lv+2));K.store.set("nh_prog",prog);
+  K.confetti(70);K.speak(`Super! You know ${L.a} to ${L.b}!`);
+  $("#overlay").innerHTML=`<div class="done" style="--doneBg:${L.c}"><h1>NUMBER HERO!</h1><div class="big" id="bigArt"></div><p>You counted ${L.a} to ${L.b} in order!<small>${TA[L.a][0]} முதல் ${TA[L.b][0]} வரை</small></p><div class="stars">${"★".repeat(st)}${"☆".repeat(3-st)}</div><div class="btns">${lv+1<LEVELS.length?'<button class="pill b" id="dNext">Next level</button>':""}<button class="pill a" id="dAgain">Play again</button><button class="pill c" id="dMap">Levels</button></div></div>`;
+  $("#bigArt").append(frogArt(true));$("#dAgain").onclick=()=>{$("#overlay").innerHTML="";startLevel(lv)};$("#dMap").onclick=()=>{$("#overlay").innerHTML="";levels()};if($("#dNext"))$("#dNext").onclick=()=>{$("#overlay").innerHTML="";startLevel(lv+1)}}
+$("#bHome").onclick=e=>{if(L&&!$("#overlay").innerHTML){e.preventDefault();L=null;levels()}};
+
+/* ---------- 1) Frog Hop ---------- */
+function hop(){
+  const a=L.a,b=L.b,n=b-a+1;let next=a,idle=0,wrong=0;
+  area.innerHTML=line(a,b)+`<div class="pond" id="pond"></div>`;const pond=$("#pond"),r=pond.getBoundingClientRect();
+  const sz=Math.max(52,Math.min(80,Math.sqrt(r.width*r.height/(n*3.2)))),pts=[];let tries=0;
+  while(pts.length<n&&tries<4000){tries++;const x=sz*.6+Math.random()*(r.width-sz*1.2),y=sz*.6+Math.random()*(r.height-sz*1.2);if(x<sz*1.4&&y>r.height-sz*1.6)continue;if(pts.every(p=>Math.hypot(p[0]-x,p[1]-y)>sz*1.15))pts.push([x,y])}
+  while(pts.length<n)pts.push([sz+Math.random()*(r.width-2*sz),sz+Math.random()*(r.height-2*sz)]);
+  const stones={};K.shuffle(pts).forEach((p,i)=>{const v=a+i,s=document.createElement("button");s.className="stone";s.id="st"+v;s.style.setProperty("--sz",sz+"px");s.style.left=p[0]+"px";s.style.top=p[1]+"px";s.textContent=v;s.setAttribute("aria-label",String(v));s.onclick=()=>tap(v);pond.append(s);stones[v]=s});
+  const fr=document.createElement("div");fr.className="frog";fr.style.setProperty("--fz",sz*.78+"px");fr.style.left=sz*.8+"px";fr.style.top=(r.height-sz*.8)+"px";fr.append(frogArt(false));pond.append(fr);
+  const hint=()=>{document.querySelectorAll(".stone.hint").forEach(x=>x.classList.remove("hint"));if(stones[next])stones[next].classList.add("hint")};
+  function tap(v){idle=performance.now();if(v<next)return;if(v!==next){wrong++;mistakes++;K.sfx.oops();K.shake(stones[v]);if(next===a)K.speak(lang==="ta"?[{t:TA[a][0]+" இலிருந்து தொடங்கு",ta:"start"}]:`Start with ${EN[a]}`);else K.speak(nextQ(next-1));if(wrong>=2)hint();return}
+    wrong=0;const s=stones[v];s.classList.remove("hint");s.classList.add("done");fr.style.left=s.style.left;fr.style.top=s.style.top;light(v,true);sayNum(v);K.sfx.count(v%10);next++;
+    if(next>b){fr.replaceChildren(frogArt(true));const my=run;setTimeout(async()=>{if(my!==run)return;K.speak("Let's count together!");await new Promise(r=>setTimeout(r,1300));if(await countAlong(a,b))actDone()},700)}else if(K.tv)K.focus(stones[next])}
+  idle=performance.now();const my=run;const watch=setInterval(()=>{if(my!==run||next>b){clearInterval(watch);return}if(performance.now()-idle>6000){idle=performance.now();hint();K.speak(next===a?`Find ${EN[a]}`:nextQ(next-1))}},500);
+  say(`Help the frog hop from ${a} to ${b}!`,lang==="ta"?[{t:`${TA[a][0]} முதல் ${TA[b][0]} வரை தாவு!`,ta:"hop"}]:`Help the frog hop from ${EN[a]} to ${EN[b]}! Start with ${EN[a]}.`);
+}
+
+/* ---------- 2) Number Train ---------- */
+function train(){
+  const a=L.a,b=L.b,qs=[];const rounds=3;let qi=0;
+  for(let k=0;k<rounds;k++){const len=Math.min(6,b-a+1),start=K.rint(a,b-len+1),seq=Array.from({length:len},(_,i)=>start+i);const gapIdx=K.rint(1,len-1);qs.push({seq,gap:gapIdx})}
+  const show=()=>{const q=qs[qi],r=area.getBoundingClientRect(),wz=Math.floor(Math.min(80,Math.max(58,(Math.min(r.width,640)-40)/(q.seq.length+1)-6)));
+    area.innerHTML=line(a,b)+`<div class="train" id="trn"><div class="wag eng" style="--wz:${wz}px">🚂</div></div><div class="opts" id="opts"></div>`;
+    q.seq.forEach((v,i)=>{const w=document.createElement("div");w.className="wag"+(i===q.gap?" gap":"");w.style.setProperty("--wz",wz+"px");w.style.setProperty("--c",COLS[v%COLS.length]);w.textContent=i===q.gap?"?":v;w.id="w"+i;$("#trn").append(w)});
+    const ans=q.seq[q.gap],opts=new Set([ans]);while(opts.size<3){const d=ans+K.pick([-2,-1,1,2,3]);if(d>=1&&d<=20)opts.add(d)}
+    K.shuffle([...opts]).forEach((v,i)=>{const bt=document.createElement("button");bt.className="opt";bt.id="o"+v;bt.style.setProperty("--c",COLS[(i*3)%COLS.length]);bt.textContent=v;bt.setAttribute("aria-label",String(v));
+      bt.onclick=async()=>{if($("#opts").dataset.done)return;if(v!==ans){mistakes++;K.sfx.oops();K.shake(bt);K.speak(nextQ(q.seq[q.gap-1]));return}
+        $("#opts").dataset.done=1;const g=$("#w"+q.gap);g.classList.remove("gap");g.textContent=v;g.style.animation="bounceIn .4s";K.sfx.ding();
+        document.querySelectorAll(".line i").forEach(x=>x.classList.remove("on"));const my=run;
+        for(const n of q.seq){if(my!==run)return;light(n,true);sayNum(n);await new Promise(r=>setTimeout(r,lang==="both"?1400:750))}
+        $("#trn").classList.add("go");K.sfx.whoosh();setTimeout(()=>{if(my!==run)return;qi++;if(qi>=qs.length)actDone();else show()},1500)};$("#opts").append(bt)});
+    say("Which number is missing?",lang==="ta"?[{t:"எந்த எண் இல்லை?",ta:"Which number is missing?"}]:`Which number is missing? ${q.seq.map((v,i)=>i===q.gap?"hmm":EN[v]).join(", ")}`)};
+  show();
+}
+
+/* ---------- 3) Join the Dots ---------- */
+const SHAPES={
+  star:{name:"star",col:"#ffcc33",f:t=>{const k=Math.floor(t*10)%10,f=t*10-Math.floor(t*10),a1=-PI/2+k*PI/5,a2=-PI/2+(k+1)*PI/5,r1=k%2?18:42,r2=(k+1)%2?18:42;return[50+(r1*Math.cos(a1))*(1-f)+(r2*Math.cos(a2))*f,52+(r1*Math.sin(a1))*(1-f)+(r2*Math.sin(a2))*f]}},
+  heart:{name:"heart",col:"#ff5a7a",f:t=>{const a=t*TAU,x=16*Math.sin(a)**3,y=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);return[50+x*2.4,46-y*2.4]}},
+  fish:{name:"fish",col:"#4cc9f0",f:t=>{const a=t*TAU;if(t<.8){const u=t/.8*TAU;return[44+30*Math.cos(u+PI),50+18*Math.sin(u+PI)*(Math.cos(u)>.6?.4:1)]}const u=(t-.8)/.2;return u<.5?[74+u*2*16,50-u*2*16]:[90-(u-.5)*2*16,34+(u-.5)*2*32]}},
+  house:{name:"house",col:"#ff9f1c",f:t=>{const P=[[20,88],[20,46],[50,16],[80,46],[80,88]];const segs=P.length;const s=t*segs,i=Math.floor(s)%segs,f=s-Math.floor(s),A=P[i],B=P[(i+1)%segs];return[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]}},
+  kite:{name:"kite",col:"#8e6cff",f:t=>{const P=[[50,8],[82,42],[50,90],[18,42]];const s=t*4,i=Math.floor(s)%4,f=s-Math.floor(s),A=P[i],B=P[(i+1)%4];return[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]}},
+  balloon:{name:"balloon",col:"#ff6b5a",f:t=>{const a=-PI/2+t*TAU;return[50+30*Math.cos(a),42+36*Math.sin(a)*(Math.sin(a)>0?1.05:1)]}}};
+function dotsAct(){
+  const a=L.a,b=L.b,n=b-a+1,key=K.pick(Object.keys(SHAPES)),S=SHAPES[key],pts=Array.from({length:n},(_,i)=>S.f(i/n));let next=a,done=false,hintT=performance.now();
+  const r=area.getBoundingClientRect();const sz=Math.floor(Math.min(r.width,r.height-70,480));area.innerHTML=line(a,b)+`<canvas id="dc" tabindex="0" data-tvfirst="1" aria-label="Join the dots"></canvas>`;
+  const cv=$("#dc"),d=Math.min(window.devicePixelRatio||1,2);cv.width=cv.height=Math.round(sz*d);cv.style.width=cv.style.height=sz+"px";const c=cv.getContext("2d");const my=run;
+  const draw=t=>{if(my!==run||!cv.isConnected)return;c.setTransform(sz*d/100,0,0,sz*d/100,0,0);c.clearRect(0,0,100,100);
+    if(done){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=S.col;c.fill()}
+    c.strokeStyle="#2b2540";c.lineWidth=1.4;c.lineJoin="round";c.lineCap="round";c.beginPath();for(let i=0;i<=next-a-1&&i<n;i++){const p=pts[i];i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])}if(done)c.closePath();c.stroke();
+    const showHint=!done&&performance.now()-hintT>5000;
+    pts.forEach((p,i)=>{const v=a+i,got=v<next,isNext=v===next;circ(c,p[0],p[1],isNext?(showHint?2.6+Math.sin(t*8)*.8:2.4):1.8,got?"#2ec27e":isNext?"#ff6b5a":"#2b2540");
+      if(!done){c.font=`800 ${n>14?3.6:4.4}px 'Baloo Thambi 2',sans-serif`;c.textAlign="center";c.textBaseline="middle";const ox=(p[0]-50),oy=(p[1]-50),L2=Math.hypot(ox,oy)||1;c.fillStyle=isNext?"#ff6b5a":"#5b5670";c.fillText(String(v),p[0]+ox/L2*5,p[1]+oy/L2*5)}});
+    requestAnimationFrame(x=>draw(x/1000))};requestAnimationFrame(x=>draw(x/1000));
+  const tapAt=(x,y)=>{if(done)return;let bi=-1,bd=1e9;pts.forEach((p,i)=>{const dd=Math.hypot(p[0]-x,p[1]-y);if(dd<bd){bd=dd;bi=i}});if(bd>8)return;const v=a+bi;if(v<next)return;hintT=performance.now();
+    if(v!==next){mistakes++;K.sfx.oops();K.speak(next===a?`Start with ${EN[a]}`:nextQ(next-1));return}
+    light(v,true);sayNum(v);K.sfx.count(v%10);next++;if(next>b){done=true;K.sfx.ding();setTimeout(async()=>{if(my!==run)return;K.speak(`It's a ${S.name}!`);await new Promise(r=>setTimeout(r,1400));if(await countAlong(a,b))actDone()},500)}};
+  cv.addEventListener("pointerdown",e=>{K.actx();const bb=cv.getBoundingClientRect();tapAt((e.clientX-bb.left)/bb.width*100,(e.clientY-bb.top)/bb.height*100)});
+  cv.addEventListener("pointermove",e=>{if(e.buttons!==1)return;const bb=cv.getBoundingClientRect();tapAt((e.clientX-bb.left)/bb.width*100,(e.clientY-bb.top)/bb.height*100)});
+  K.onOK(cv,()=>{if(!done&&next<=b){const p=pts[next-a];tapAt(p[0],p[1])}});
+  say(`Join the dots from ${a} to ${b}!`,lang==="ta"?[{t:`${TA[a][0]} முதல் புள்ளிகளை இணை!`,ta:"Join the dots"}]:`Join the dots from ${EN[a]} to ${EN[b]}. What picture will it be?`);
+}
+function begin(){levels()}
+levels();
+window.__nh={start:startLevel,state:()=>({ai,act:acts[ai],lv})};
+
+K.sw();
+})();
+</script>
+</body>
+</html>
