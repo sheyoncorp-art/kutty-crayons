@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Music Maker</title>
+<meta name="theme-color" content="#fff6ea">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+#area{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding-bottom:8px}
+.start{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.start h2{margin:0;font-size:30px;font-weight:800}
+.start p{margin:0;color:var(--muted);font-weight:700;font-size:16px;max-width:32ch}
+.start .art{display:flex;gap:6px;align-items:flex-end}
+.modes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.modes button{border:3px solid #fff;background:#f3ecff;border-radius:999px;padding:8px 16px;font:800 16px/1 var(--font);cursor:pointer;box-shadow:0 3px 0 rgba(43,37,64,.12)}
+.modes button[aria-pressed="true"]{background:#ffd166}
+.xylo{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:640px;flex:1;min-height:0;padding:10px 0}
+.bar2{flex:1;max-width:76px;border:4px solid #fff;border-radius:18px;background:var(--c);box-shadow:0 5px 0 rgba(43,37,64,.2);cursor:pointer;padding:0;display:flex;align-items:flex-end;justify-content:center;font:800 18px/1 var(--font);color:#fff;padding-bottom:10px;text-shadow:0 2px 0 rgba(43,37,64,.3);transition:transform .08s}
+.bar2.hit{transform:scale(.94);filter:brightness(1.2)}
+.bar2.next{box-shadow:0 0 0 5px #fff,0 0 0 9px #ffd166,0 0 24px #ffd166;animation:pulse 1s ease-in-out infinite}
+.pals{display:flex;gap:10px}.pals canvas{width:54px;height:54px}
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="gh">
+    <a class="stk" href="../" style="--c:var(--lilac)" aria-label="All games" id="bHome"></a>
+    <div class="card"><div class="txt"><span class="lbl" id="lbl">Music · இசை</span><p class="say" id="say"></p></div><button class="hear" id="bHear" aria-label="Say it again"></button></div>
+    <button class="stk" id="bSound" style="--c:var(--sun)"></button>
+  </header>
+  <div class="rounds" id="rounds"></div>
+  <div id="area"></div>
+</div>
+<div id="overlay"></div>
+<script src="../shared/kit.js"></script>
+<script>
+(function(){
+"use strict";
+const K=Kit,$=K.$,area=$("#area"),{circ,ell,rrect,fs,seg,poly}=K,PI=Math.PI,TAU=PI*2;
+$("#bHome").innerHTML=K.HOME;$("#bHear").innerHTML=K.HEAR;K.soundButton($("#bSound"));
+let sayText="",run=0,round=0,mistakes=0,TOTAL=5;
+function say(t,parts){sayText=parts||t;$("#say").textContent=t;K.speak(sayText)}
+$("#bHear").onclick=()=>K.speak(sayText);
+function dots(){$("#rounds").innerHTML=Array.from({length:TOTAL},(_,i)=>`<i class="${i<round?"on":i===round?"cur":""}"></i>`).join("")}
+function finishScreen(title,line,small,artName){K.confetti(70);K.speak(title.toLowerCase()+"! "+line);
+  $("#overlay").innerHTML=`<div class="done" style="--doneBg:#ff7ac6"><h1>${title}</h1><div class="big" id="bigArt"></div><p>${line}<small>${small}</small></p><div class="stars">★★★</div><div class="btns"><button class="pill b" id="dAgain">Play again</button><a class="pill a" href="../" style="text-decoration:none">All games</a></div></div>`;
+  $("#bigArt").append(K.art(artName,200));$("#dAgain").onclick=()=>{$("#overlay").innerHTML="";begin()};}
+
+TOTAL=3;
+const NOTES=[{n:"C",f:262,c:"#ff5a5f"},{n:"D",f:294,c:"#ff9f1c"},{n:"E",f:330,c:"#ffcc33"},{n:"F",f:349,c:"#2ec27e"},{n:"G",f:392,c:"#18c5c5"},{n:"A",f:440,c:"#3a9df0"},{n:"B",f:494,c:"#8e6cff"},{n:"C",f:523,c:"#ff7ac6"}];
+const TUNES=[{name:"Twinkle star",ic:"star",seq:[0,0,4,4,5,5,4,3,3,2,2,1,1,0]},{name:"Happy steps",ic:"sun",seq:[0,1,2,3,4,4,4,3,2,1,0]},{name:"Bunny hop",ic:"bunny",seq:[4,2,4,2,5,4,3,2,1,2,0]}];
+let inst=K.store.get("km_inst","bells"),mode="free",tune=null,tpos=0;
+function note(i){const a=K.actx();if(!a||!K.sound)return;const f=NOTES[i].f,t=a.currentTime;try{
+  if(inst==="bells"){for(const[m,v]of[[1,.22],[2.76,.06],[5.4,.03]]){const o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=f*m;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+1.2/m);o.connect(g).connect(a.destination);o.start(t);o.stop(t+1.3)}}
+  else if(inst==="flute"){const o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.value=f*2;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.16,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.75)}
+  else{const o=a.createOscillator(),g=a.createGain(),fl=a.createBiquadFilter();o.type="square";o.frequency.value=f/2;fl.type="lowpass";fl.frequency.value=900;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(fl).connect(g).connect(a.destination);o.start(t);o.stop(t+.4)}}catch(e){}}
+function bars(){return[...document.querySelectorAll(".bar2")]}
+function markNext(){bars().forEach(b=>b.classList.remove("next"));if(mode==="tune"&&tune&&tpos<tune.seq.length){const b=$("#nt"+tune.seq[tpos]);b&&b.classList.add("next");if(K.tv)K.focus(b)}}
+function press(i){note(i);const b=$("#nt"+i);b.classList.add("hit");setTimeout(()=>b.classList.remove("hit"),120);
+  if(mode==="tune"&&tune){if(i===tune.seq[tpos]){tpos++;if(tpos>=tune.seq.length){bars().forEach(x=>x.classList.remove("next"));K.confetti(30);K.speak("Beautiful music!");round=Math.min(TOTAL,round+1);dots();K.store.set("km_done",Math.max(K.store.get("km_done",0),round));
+        const my=run;setTimeout(()=>{if(my!==run)return;if(round>=TOTAL)finishScreen("MUSIC STAR!","You played all the tunes!","இசை நட்சத்திரம்!","xylophone");else{tune=TUNES[round];tpos=0;say(`Now play ${tune.name}! Follow the glowing bar.`);markNext()}},1800)}else markNext()}}}
+function render(){
+  area.innerHTML=`<div class="modes" role="group" aria-label="Mode"><button id="mFree" aria-pressed="${mode==="free"}">Free play</button><button id="mTune" aria-pressed="${mode==="tune"}">Play a tune</button></div>
+   <div class="modes" role="group" aria-label="Sound"><button id="iB" aria-pressed="${inst==="bells"}">🔔 Bells</button><button id="iF" aria-pressed="${inst==="flute"}">🎵 Flute</button><button id="iR" aria-pressed="${inst==="robot"}">🤖 Robot</button></div>
+   <div class="xylo" id="xylo"></div>`;
+  NOTES.forEach((nt,i)=>{const b=document.createElement("button");b.className="bar2";b.id="nt"+i;b.style.setProperty("--c",nt.c);b.style.height=(100-i*6)+"%";b.textContent=nt.n;b.setAttribute("aria-label","Note "+nt.n);
+    b.addEventListener("pointerdown",e=>{e.preventDefault();press(i)});b.addEventListener("click",e=>{if(e.detail===0)press(i)});
+    b.addEventListener("pointerenter",e=>{if(e.buttons===1&&e.pointerType!=="touch")press(i)});$("#xylo").append(b)});
+  let lastBar=null;$("#xylo").addEventListener("pointermove",e=>{if(e.pointerType!=="touch"||!e.isPrimary)return;const el=document.elementFromPoint(e.clientX,e.clientY);const b=el&&el.closest&&el.closest(".bar2");if(b&&b!==lastBar){lastBar=b;press(+b.id.slice(2))}});
+  $("#xylo").addEventListener("pointerup",()=>{lastBar=null});
+  $("#mFree").onclick=()=>{mode="free";tune=null;render();say("Play anything you like!")};
+  $("#mTune").onclick=()=>{mode="tune";round=0;dots();tune=TUNES[0];tpos=0;render();say(`Let's play ${tune.name}! Tap the glowing bar.`);markNext()};
+  [["iB","bells"],["iF","flute"],["iR","robot"]].forEach(([id,v])=>$("#"+id).onclick=()=>{inst=v;K.store.set("km_inst",v);render();markNext();note(4)});
+  markNext();
+}
+function begin(){mode="tune";round=0;dots();tune=TUNES[0];tpos=0;render();say(`Let's play ${tune.name}! Tap the glowing bar.`);markNext()}
+function intro(){mode="free";dots();render();say("Tap the bars to make music!");}
+intro();
+
+K.sw();
+})();
+</script>
+</body>
+</html>

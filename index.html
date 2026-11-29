@@ -128,6 +128,22 @@ a.game:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
       <div class="art" data-art="race"></div>
       <div class="info"><div><b>Kutty Racer</b><small>Car race, dodge and win the cup · கார் ரேஸ்</small></div></div>
     </a>
+    <a class="game" href="bubbles/" style="--bg:#d6f0ff;--btn:#ff6b5a"><span class="new">NEW</span>
+      <div class="art" data-art="bubbles"></div>
+      <div class="info"><div><b>Bubble Pop</b><small>Pop colours, numbers, letters · குமிழி</small></div></div>
+    </a>
+    <a class="game" href="shapes/" style="--bg:#fde7c8;--btn:#ff6b5a"><span class="new">NEW</span>
+      <div class="art" data-art="shapes"></div>
+      <div class="info"><div><b>Shape Sorter</b><small>Fit shapes in holes · வடிவங்கள்</small></div></div>
+    </a>
+    <a class="game" href="music/" style="--bg:#ffe0f0;--btn:#ff6b5a"><span class="new">NEW</span>
+      <div class="art" data-art="music"></div>
+      <div class="info"><div><b>Music Maker</b><small>Play the xylophone · இசை</small></div></div>
+    </a>
+    <a class="game" href="peekaboo/" style="--bg:#dff6c9;--btn:#ff6b5a"><span class="new">NEW</span>
+      <div class="art" data-art="peekaboo"></div>
+      <div class="info"><div><b>Peekaboo</b><small>Catch the hiding friends · ஒளிந்து விளையாடு</small></div></div>
+    </a>
   </div>
   <p class="foot">Tip: tap ⋮ → Add to Home screen to keep these games on the phone.</p>
 </main>
@@ -149,6 +165,10 @@ const ART={
  race(c){c.fillStyle="#5cbf4a";c.fillRect(0,0,100,100);c.fillStyle="#6b6680";c.fillRect(25,0,50,100);c.fillStyle="#fff";for(let y=4;y<100;y+=20){c.fillRect(41,y,2,10);c.fillRect(57,y,2,10)}
   const car=(x,y,col)=>{K.rrect(c,x-6,y-11,12,22,5);K.fs(c,col,"rgba(43,37,64,.5)",.8);K.rrect(c,x-4.5,y-5,9,5,2);K.fs(c,"#2b4a7a");for(const[a,b]of[[-6.5,-6],[6.5,-6],[-6.5,6],[6.5,6]]){K.rrect(c,x+a-1.6,y+b-2.6,3.2,5.2,1);K.fs(c,"#2b2540")}};
   car(50,70,"#ff3b4e");car(34,30,"#ffffff");car(66,44,"#ffb000");K.star5(c,50,71,2.6,1.1,"#ffe066")},
+ bubbles(c){[[30,40,16,"#ff5a5fcc","3"],[66,30,13,"#3a9df0cc","A"],[56,70,15,"#2ec27ecc",""],[24,76,9,"#ffcc33cc",""]].forEach(b=>{K.circ(c,b[0],b[1],b[2],b[3],"#fff",1.4);K.ell(c,b[0]-b[2]*.35,b[1]-b[2]*.4,b[2]*.3,b[2]*.18,"rgba(255,255,255,.75)",null,0,-.6);if(b[4]){c.font=`800 ${b[2]*1.1}px 'Baloo Thambi 2',sans-serif`;c.textAlign="center";c.textBaseline="middle";c.fillStyle="#fff";c.fillText(b[4],b[0],b[1]+1)}})},
+ shapes(c){K.rrect(c,10,20,80,60,10);K.fs(c,"#a0643c","#fff",2);c.fillStyle="#4d2e18";c.beginPath();c.arc(32,50,13,0,7);c.fill();c.beginPath();c.moveTo(68,36);c.lineTo(82,62);c.lineTo(54,62);c.closePath();c.fill();c.fillStyle="#3a9df0";c.beginPath();c.moveTo(68,12);c.lineTo(82,38);c.lineTo(54,38);c.closePath();c.fill()},
+ music(c){["#ff5a5f","#ff9f1c","#ffcc33","#2ec27e","#3a9df0","#8e6cff"].forEach((col,i)=>{K.rrect(c,12+i*13,22+i*3,10,62-i*6,4);K.fs(c,col,"#fff",1.4)});K.seg(c,60,90,88,80,"#a0643c",3);K.circ(c,58,90,5,"#ff5a5f")},
+ peekaboo(c){c.fillStyle="#9be15d";c.fillRect(0,0,100,100);[[28,62],[72,62]].forEach((p,i)=>{K.ell(c,p[0],p[1]+10,18,6,"#5b3a20");c.save();c.beginPath();c.rect(0,0,100,p[1]+10);c.clip();K.animal(c,i?"mouse":"bunny",p[0],p[1]-4,.85,i===0,0,false);c.restore()})},
  puzzle(c){const s=["sun","tree","car","house"];s.forEach((n,i)=>{const x=30+(i%2)*40,y=30+Math.floor(i/2)*40,o=i===3?4:0;rrect(c,x-19+o,y-19+o,38,38,4);fs(c,"#fff","rgba(43,37,64,.25)",1);at(c,n,x+o,y+o,30)})}};
 document.querySelectorAll("[data-art]").forEach(el=>{const r=el.getBoundingClientRect();const w=r.width||200,h=w*10/16;const cv=K.canvas(c=>{c.save();c.translate(50,50);c.scale(1,1);c.translate(-50,-50);ART[el.dataset.art](c);c.restore()},h);cv.style.width="auto";cv.style.height="100%";el.append(cv)});
 })();

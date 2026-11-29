@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Bubble Pop</title>
+<meta name="theme-color" content="#fff6ea">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+#area{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding-bottom:8px}
+.start{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.start h2{margin:0;font-size:30px;font-weight:800}
+.start p{margin:0;color:var(--muted);font-weight:700;font-size:16px;max-width:32ch}
+.start .art{display:flex;gap:6px;align-items:flex-end}
+#bz{width:100%;flex:1;min-height:0;border-radius:26px;background:linear-gradient(#bfe9ff,#e8f7ff);box-shadow:inset 0 0 0 4px #fff;touch-action:none;display:block}
+.goal{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;background:#fff;border-radius:999px;padding:6px 16px;box-shadow:0 3px 0 rgba(43,37,64,.1)}
+.goal .sw{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #e6def3}
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="gh">
+    <a class="stk" href="../" style="--c:var(--lilac)" aria-label="All games" id="bHome"></a>
+    <div class="card"><div class="txt"><span class="lbl" id="lbl">Bubble Pop · குமிழி</span><p class="say" id="say"></p></div><button class="hear" id="bHear" aria-label="Say it again"></button></div>
+    <button class="stk" id="bSound" style="--c:var(--sun)"></button>
+  </header>
+  <div class="rounds" id="rounds"></div>
+  <div id="area"></div>
+</div>
+<div id="overlay"></div>
+<script src="../shared/kit.js"></script>
+<script>
+(function(){
+"use strict";
+const K=Kit,$=K.$,area=$("#area"),{circ,ell,rrect,fs,seg,poly}=K,PI=Math.PI,TAU=PI*2;
+$("#bHome").innerHTML=K.HOME;$("#bHear").innerHTML=K.HEAR;K.soundButton($("#bSound"));
+let sayText="",run=0,round=0,mistakes=0,TOTAL=5;
+function say(t,parts){sayText=parts||t;$("#say").textContent=t;K.speak(sayText)}
+$("#bHear").onclick=()=>K.speak(sayText);
+function dots(){$("#rounds").innerHTML=Array.from({length:TOTAL},(_,i)=>`<i class="${i<round?"on":i===round?"cur":""}"></i>`).join("")}
+function finishScreen(title,line,small,artName){K.confetti(70);K.speak(title.toLowerCase()+"! "+line);
+  $("#overlay").innerHTML=`<div class="done" style="--doneBg:#3a9df0"><h1>${title}</h1><div class="big" id="bigArt"></div><p>${line}<small>${small}</small></p><div class="stars">★★★</div><div class="btns"><button class="pill b" id="dAgain">Play again</button><a class="pill a" href="../" style="text-decoration:none">All games</a></div></div>`;
+  $("#bigArt").append(K.art(artName,200));$("#dAgain").onclick=()=>{$("#overlay").innerHTML="";begin()};}
+
+TOTAL=5;let bubbles=[],task=null,need=0,got=0,cv=null,c2=null,Wc=0,Hc=0,lastT=0,spawnT=0,loopOn=false;
+const COLS=[["red","#ff5a5f"],["blue","#3a9df0"],["yellow","#ffcc33"],["green","#2ec27e"],["pink","#ff7ac6"],["purple","#8e6cff"],["orange","#ff9f1c"]];
+const LET="ABCDEFGHIJKLMNOPRSTUW".split("");
+function makeTask(r){const kind=["color","number","color","letter","number"][r];
+  if(kind==="color"){const c=K.pick(COLS.slice(0,r<2?4:7));return{kind,val:c[0],col:c[1],label:`Pop the ${c[0]} bubbles!`,match:b=>b.col===c[1]}}
+  if(kind==="number"){const n=K.rint(1,r<3?5:9);return{kind,val:n,label:`Pop the number ${n}!`,match:b=>b.t===String(n)}}
+  const l=K.pick(LET);return{kind,val:l,label:`Pop the letter ${l}!`,match:b=>b.t===l}}
+function spawn(){const wantP=.4,isT=Math.random()<wantP;const r=Wc>Hc*1.2?6.5:10;
+  let col=K.pick(COLS)[1],t="";if(task.kind==="color"){if(isT)col=task.col;else{do{col=K.pick(COLS)[1]}while(col===task.col)}}
+  else{col=K.pick(COLS)[1];if(task.kind==="number"){t=isT?String(task.val):String(K.rint(1,9));if(!isT&&t===String(task.val))t=String((task.val%9)+1)}else{t=isT?task.val:K.pick(LET.filter(x=>x!==task.val))}}
+  bubbles.push({x:r+Math.random()*(100-2*r),y:Hc/Wc*100+r,r,col,t,vy:9+Math.random()*7+round*1.5,ph:Math.random()*6,pop:0})}
+function draw(t){const d=Math.min(window.devicePixelRatio||1,2),H=Hc/Wc*100;c2.setTransform(Wc*d/100,0,0,Wc*d/100,0,0);c2.clearRect(0,0,100,H);
+  for(const b of bubbles){const x=b.x+Math.sin(t*1.5+b.ph)*2;if(b.pop){c2.globalAlpha=1-b.pop;for(let i=0;i<8;i++){const a=i*TAU/8;circ(c2,x+Math.cos(a)*b.r*(1+b.pop),b.y+Math.sin(a)*b.r*(1+b.pop),1.2,b.col)}c2.globalAlpha=1;continue}
+    circ(c2,x,b.y,b.r,b.col+"cc","#ffffff",1.2);ell(c2,x-b.r*.35,b.y-b.r*.4,b.r*.3,b.r*.18,"rgba(255,255,255,.75)",null,0,-.6);
+    if(b.t){c2.font=`800 ${b.r*1.15}px 'Baloo Thambi 2',sans-serif`;c2.textAlign="center";c2.textBaseline="middle";c2.lineWidth=b.r*.14;c2.strokeStyle="rgba(43,37,64,.6)";c2.strokeText(b.t,x,b.y+b.r*.06);c2.fillStyle="#fff";c2.fillText(b.t,x,b.y+b.r*.06)}}}
+function loop(now){if(!cv||!cv.isConnected){loopOn=false;return}const dt=Math.min(.05,(now-lastT)/1000||0);lastT=now;
+  try{if(now>spawnT&&got<need){spawn();spawnT=now+Math.max(380,900-round*90)}
+  for(const b of bubbles){if(b.pop)b.pop+=dt*3;else b.y-=b.vy*dt}bubbles=bubbles.filter(b=>b.pop<1&&b.y>-b.r*2);draw(now/1000)}catch(e){console.error(e)}requestAnimationFrame(loop)}
+function hit(x,y){if(got>=need)return;const H=Hc/Wc*100,t=performance.now()/1000;let best=null;for(const b of bubbles){if(b.pop)continue;const bx=b.x+Math.sin(t*1.5+b.ph)*2;if(Math.hypot(bx-x,b.y-y)<b.r*1.15)best=b}
+  if(!best)return;best.pop=.01;if(task.match(best)){got++;K.sfx.pop();$("#cnt").textContent=`${got} / ${need}`;if(got>=need){K.sfx.yay();K.toast(K.praise());K.speak(K.praise());const my=run;setTimeout(()=>{if(my!==run)return;round++;if(round>=TOTAL){dots();finishScreen("BUBBLE STAR!","You popped all the right bubbles!","குமிழி நட்சத்திரம்!","balloon")}else next()},1300)}}
+  else{mistakes++;K.sfx.oops()}}
+function begin(){round=0;mistakes=0;next()}
+function next(){run++;dots();task=makeTask(round);need=[5,6,6,7,8][round];got=0;bubbles=[];
+  area.innerHTML=`<div class="goal" id="goal"></div><canvas id="bz" tabindex="0" data-tvfirst="1" aria-label="Bubbles"></canvas>`;
+  const g=$("#goal");if(task.kind==="color")g.innerHTML=`<span class="sw" style="background:${task.col}"></span>`;else g.innerHTML=`<span style="font-size:28px;color:#ff6b5a">${task.val}</span>`;g.insertAdjacentHTML("beforeend",`<span id="cnt">0 / ${need}</span>`);
+  cv=$("#bz");c2=cv.getContext("2d");const fit=()=>{const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);Wc=r.width;Hc=r.height;cv.width=Math.round(Wc*d);cv.height=Math.round(Hc*d)};fit();new ResizeObserver(fit).observe(cv);
+  cv.addEventListener("pointerdown",e=>{K.actx();const r=cv.getBoundingClientRect();hit((e.clientX-r.left)/Wc*100,(e.clientY-r.top)/Wc*100)});
+  K.onOK(cv,()=>{const b=bubbles.find(b=>!b.pop&&task.match(b)&&b.y<Hc/Wc*100);if(b){const t=performance.now()/1000;hit(b.x+Math.sin(t*1.5+b.ph)*2,b.y)}});
+  spawnT=0;lastT=performance.now();if(!loopOn){loopOn=true;requestAnimationFrame(loop)}
+  if(task.kind==="number")say(task.label,[{t:`Pop the number ${K.EN_NUM[task.val]}!`},{t:K.TA_NUM[task.val][0],ta:K.TA_NUM[task.val][1]}]);else say(task.label);}
+function intro(){area.innerHTML=`<div class="start"><div class="art" id="sArt"></div><h2>Bubble Pop</h2><p>Bubbles float up! Pop only the ones the voice asks for: colours, numbers or letters.</p><button class="go pulse" id="bGo">Pop!</button></div>`;
+  ["balloon","star","balloon"].forEach(n=>$("#sArt").append(K.art(n,64)));dots();say("Ready to pop some bubbles?");$("#bGo").onclick=()=>{K.actx();K.sfx.pop();begin()}}
+intro();
+
+K.sw();
+})();
+</script>
+</body>
+</html>

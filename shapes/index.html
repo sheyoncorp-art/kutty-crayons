@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Shape Sorter</title>
+<meta name="theme-color" content="#fff6ea">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+#area{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding-bottom:8px}
+.start{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.start h2{margin:0;font-size:30px;font-weight:800}
+.start p{margin:0;color:var(--muted);font-weight:700;font-size:16px;max-width:32ch}
+.start .art{display:flex;gap:6px;align-items:flex-end}
+.board{background:#a0643c;border-radius:28px;border:5px solid #fff;box-shadow:0 6px 0 rgba(43,37,64,.18);display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:16px;max-width:520px}
+.hole{width:var(--ts);height:var(--ts);border-radius:20px;background:#7a4a28;display:grid;place-items:center;box-shadow:inset 0 4px 0 rgba(0,0,0,.25)}
+.hole canvas{width:84%;height:84%}
+.hole.got{animation:bounceIn .4s}
+.tray{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.piece{width:var(--ts);height:var(--ts);border:0;background:none;padding:0;cursor:grab;display:grid;place-items:center}
+.piece canvas{width:90%;height:90%;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(43,37,64,.25))}
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="gh">
+    <a class="stk" href="../" style="--c:var(--lilac)" aria-label="All games" id="bHome"></a>
+    <div class="card"><div class="txt"><span class="lbl" id="lbl">Shapes · வடிவங்கள்</span><p class="say" id="say"></p></div><button class="hear" id="bHear" aria-label="Say it again"></button></div>
+    <button class="stk" id="bSound" style="--c:var(--sun)"></button>
+  </header>
+  <div class="rounds" id="rounds"></div>
+  <div id="area"></div>
+</div>
+<div id="overlay"></div>
+<script src="../shared/kit.js"></script>
+<script>
+(function(){
+"use strict";
+const K=Kit,$=K.$,area=$("#area"),{circ,ell,rrect,fs,seg,poly}=K,PI=Math.PI,TAU=PI*2;
+$("#bHome").innerHTML=K.HOME;$("#bHear").innerHTML=K.HEAR;K.soundButton($("#bSound"));
+let sayText="",run=0,round=0,mistakes=0,TOTAL=5;
+function say(t,parts){sayText=parts||t;$("#say").textContent=t;K.speak(sayText)}
+$("#bHear").onclick=()=>K.speak(sayText);
+function dots(){$("#rounds").innerHTML=Array.from({length:TOTAL},(_,i)=>`<i class="${i<round?"on":i===round?"cur":""}"></i>`).join("")}
+function finishScreen(title,line,small,artName){K.confetti(70);K.speak(title.toLowerCase()+"! "+line);
+  $("#overlay").innerHTML=`<div class="done" style="--doneBg:#2ec27e"><h1>${title}</h1><div class="big" id="bigArt"></div><p>${line}<small>${small}</small></p><div class="stars">★★★</div><div class="btns"><button class="pill b" id="dAgain">Play again</button><a class="pill a" href="../" style="text-decoration:none">All games</a></div></div>`;
+  $("#bigArt").append(K.art(artName,200));$("#dAgain").onclick=()=>{$("#overlay").innerHTML="";begin()};}
+
+const SH={circle:{n:"Circle",ta:["வட்டம்","vattam"]},square:{n:"Square",ta:["சதுரம்","sathuram"]},triangle:{n:"Triangle",ta:["முக்கோணம்","mukkonam"]},star:{n:"Star",ta:["நட்சத்திரம்","natchathiram"]},heart:{n:"Heart",ta:["இதயம்","ithayam"]},rect:{n:"Rectangle",ta:["செவ்வகம்","sevvagam"]},oval:{n:"Oval",ta:["நீள்வட்டம்","neelvattam"]},diamond:{n:"Diamond",ta:["வைரம்","vairam"]},hexagon:{n:"Hexagon",ta:["அறுகோணம்","arukonam"]}};
+const SCOL=["#ff5a5f","#3a9df0","#ffcc33","#2ec27e","#ff7ac6","#8e6cff","#ff9f1c","#18c5c5","#a0643c"];
+function shapePath(c,k){c.beginPath();if(k==="circle")c.arc(50,50,38,0,TAU);else if(k==="square")rrect(c,14,14,72,72,6);else if(k==="rect")rrect(c,6,26,88,48,6);else if(k==="oval")c.ellipse(50,50,42,28,0,0,TAU);
+  else if(k==="triangle"){c.moveTo(50,10);c.lineTo(90,84);c.lineTo(10,84);c.closePath()}else if(k==="diamond"){c.moveTo(50,6);c.lineTo(88,50);c.lineTo(50,94);c.lineTo(12,50);c.closePath()}
+  else if(k==="hexagon"){for(let i=0;i<6;i++){const a=i*PI/3;c.lineTo(50+40*Math.cos(a),50+40*Math.sin(a))}c.closePath()}
+  else if(k==="star"){for(let i=0;i<10;i++){const a=-PI/2+i*PI/5,r=i%2?18:42;c.lineTo(50+r*Math.cos(a),52+r*Math.sin(a))}c.closePath()}
+  else if(k==="heart"){c.moveTo(50,86);c.bezierCurveTo(10,60,8,24,30,18);c.bezierCurveTo(42,14,50,24,50,30);c.bezierCurveTo(50,24,58,14,70,18);c.bezierCurveTo(92,24,90,60,50,86);c.closePath()}}
+const shapeArt=(k,col,px,hole)=>K.canvas(c=>{shapePath(c,k);if(hole){c.fillStyle="#4d2e18";c.fill();c.setLineDash([4,4]);c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=2;c.stroke()}else{c.fillStyle=col;c.fill();c.strokeStyle="rgba(43,37,64,.35)";c.lineWidth=2.4;c.stroke();ell(c,36,34,10,5,"rgba(255,255,255,.4)",null,0,-.6)}},px);
+function begin(){round=0;mistakes=0;next()}
+function next(){run++;dots();const n=[3,4,4,5,6][round],pool=round<2?["circle","square","triangle","star","heart"]:Object.keys(SH),kinds=K.shuffle(pool).slice(0,n);let got=0;
+  const r=area.getBoundingClientRect(),ts=Math.floor(Math.min(110,(Math.min(r.width,520)-60)/Math.min(n,4),(r.height-60)/4));
+  area.innerHTML=`<div class="board" id="board"></div><div class="tray" id="tray"></div>`;const holes=[];
+  K.shuffle(kinds).forEach(k=>{const h=document.createElement("div");h.className="hole";h.tabIndex=0;h.dataset.k=k;h.style.setProperty("--ts",ts+"px");h.setAttribute("aria-label",SH[k].n+" hole");h.append(shapeArt(k,"",ts,true));$("#board").append(h);holes.push(h)});
+  kinds.forEach((k,i)=>{const col=SCOL[(i+round*2)%SCOL.length],b=document.createElement("button");b.className="piece";b.id="sh_"+k;b.style.setProperty("--ts",ts+"px");b.setAttribute("aria-label",SH[k].n);b.append(shapeArt(k,col,ts));
+    b.addEventListener("click",e=>{if(e.detail)K.speak([{t:SH[k].n},{t:SH[k].ta[0],ta:SH[k].ta[1]}])});
+    K.drag(b,{targets:()=>holes.filter(h=>!h.dataset.done),start:()=>!b.dataset.done,make:()=>shapeArt(k,col,ts*1.05),
+      drop:(x,y)=>{const h=holes.find(h=>!h.dataset.done&&K.hit(h,x,y,10));if(!h)return false;if(h.dataset.k!==k){mistakes++;K.sfx.oops();K.shake(h);K.speak(`That is the ${SH[h.dataset.k].n.toLowerCase()} hole`);return false}
+        h.dataset.done=1;h.classList.add("got");h.innerHTML="";h.append(shapeArt(k,col,ts));b.style.visibility="hidden";b.dataset.done=1;K.sfx.ding();K.speak([{t:SH[k].n+"!"},{t:SH[k].ta[0],ta:SH[k].ta[1]}]);got++;
+        if(got===n){const my=run;setTimeout(()=>{if(my!==run)return;K.sfx.yay();K.toast(K.praise());round++;if(round>=TOTAL){dots();finishScreen("SHAPE STAR!","You know your shapes!","வடிவங்கள் தெரியும்!","star")}else next()},1500)}return true},miss:()=>{}});
+    $("#tray").append(b)});
+  say("Put each shape in its hole!");}
+function intro(){area.innerHTML=`<div class="start"><div class="art" id="sArt"></div><h2>Shape Sorter</h2><p>Drag each shape into the hole that fits. Tap a shape to hear its name!</p><button class="go pulse" id="bGo">Let's sort!</button></div>`;
+  [["circle","#ff5a5f"],["triangle","#3a9df0"],["star","#ffcc33"]].forEach(([k,c])=>$("#sArt").append(shapeArt(k,c,64)));dots();say("Can you fit the shapes?");$("#bGo").onclick=()=>{K.actx();K.sfx.pop();begin()}}
+intro();
+
+K.sw();
+})();
+</script>
+</body>
+</html>

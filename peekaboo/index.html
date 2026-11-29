@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Peekaboo</title>
+<meta name="theme-color" content="#fff6ea">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="../shared/kit.css">
+<style>
+#area{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding-bottom:8px}
+.start{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.start h2{margin:0;font-size:30px;font-weight:800}
+.start p{margin:0;color:var(--muted);font-weight:700;font-size:16px;max-width:32ch}
+.start .art{display:flex;gap:6px;align-items:flex-end}
+.field{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(100%,460px);background:#9be15d;border-radius:30px;padding:16px;border:5px solid #fff;box-shadow:0 6px 0 rgba(43,37,64,.15)}
+.holeB{aspect-ratio:1;border:0;padding:0;background:none;position:relative;overflow:hidden;border-radius:50% 50% 24px 24px;cursor:pointer}
+.holeB::after{content:"";position:absolute;left:6%;right:6%;bottom:4%;height:30%;border-radius:50%;background:#5b3a20;box-shadow:inset 0 6px 0 rgba(0,0,0,.35);z-index:0}
+.holeB canvas{position:absolute;left:8%;width:84%;height:84%;bottom:-90%;transition:bottom .18s ease-out;z-index:1;pointer-events:none}
+.holeB.up canvas{bottom:8%}
+.holeB .grass{position:absolute;left:0;right:0;bottom:0;height:18%;background:#9be15d;z-index:2;border-radius:0 0 20px 20px}
+.score{font:800 22px/1 var(--font);display:flex;gap:16px;align-items:center}
+.timebar{width:min(100%,460px);height:12px;border-radius:12px;background:#efe6ff;overflow:hidden}.timebar i{display:block;height:100%;background:linear-gradient(90deg,#2ec27e,#ffd166);transition:width .2s linear}
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="gh">
+    <a class="stk" href="../" style="--c:var(--lilac)" aria-label="All games" id="bHome"></a>
+    <div class="card"><div class="txt"><span class="lbl" id="lbl">Peekaboo · ஒளிந்து விளையாடு</span><p class="say" id="say"></p></div><button class="hear" id="bHear" aria-label="Say it again"></button></div>
+    <button class="stk" id="bSound" style="--c:var(--sun)"></button>
+  </header>
+  <div class="rounds" id="rounds"></div>
+  <div id="area"></div>
+</div>
+<div id="overlay"></div>
+<script src="../shared/kit.js"></script>
+<script>
+(function(){
+"use strict";
+const K=Kit,$=K.$,area=$("#area"),{circ,ell,rrect,fs,seg,poly}=K,PI=Math.PI,TAU=PI*2;
+$("#bHome").innerHTML=K.HOME;$("#bHear").innerHTML=K.HEAR;K.soundButton($("#bSound"));
+let sayText="",run=0,round=0,mistakes=0,TOTAL=5;
+function say(t,parts){sayText=parts||t;$("#say").textContent=t;K.speak(sayText)}
+$("#bHear").onclick=()=>K.speak(sayText);
+function dots(){$("#rounds").innerHTML=Array.from({length:TOTAL},(_,i)=>`<i class="${i<round?"on":i===round?"cur":""}"></i>`).join("")}
+function finishScreen(title,line,small,artName){K.confetti(70);K.speak(title.toLowerCase()+"! "+line);
+  $("#overlay").innerHTML=`<div class="done" style="--doneBg:#2ec27e"><h1>${title}</h1><div class="big" id="bigArt"></div><p>${line}<small>${small}</small></p><div class="stars">★★★</div><div class="btns"><button class="pill b" id="dAgain">Play again</button><a class="pill a" href="../" style="text-decoration:none">All games</a></div></div>`;
+  $("#bigArt").append(K.art(artName,200));$("#dAgain").onclick=()=>{$("#overlay").innerHTML="";begin()};}
+
+TOTAL=3;const FR=["bunny","mouse","cat","puppy","bear","elephant","goat","zebra"];let holes=[],hits=0,target=0,endAt=0,timer=null,odd=null;
+function begin(){round=0;mistakes=0;next()}
+function next(){run++;dots();hits=0;const my=run,dur=[25,25,30][round];target=[10,14,18][round];odd=round===2?K.pick(FR):null;endAt=performance.now()+dur*1000;
+  area.innerHTML=`<div class="score"><span id="sc">★ 0 / ${target}</span></div><div class="timebar"><i id="tb" style="width:100%"></i></div><div class="field" id="field"></div>`;holes=[];
+  for(let i=0;i<9;i++){const b=document.createElement("button");b.className="holeB";b.id="hole"+i;b.setAttribute("aria-label","Hole "+(i+1));b.innerHTML='<div class="grass"></div>';
+    b.onpointerdown=e=>{e.preventDefault();whack(i)};b.addEventListener("click",e=>{if(e.detail===0)whack(i)});$("#field").append(b);holes.push({el:b,up:false,k:null,t:0})}
+  const tick=()=>{if(my!==run)return;const now=performance.now(),left=(endAt-now)/(dur*1000);$("#tb").style.width=Math.max(0,left*100)+"%";
+    if(now>=endAt){holes.forEach(h=>hide(h));if(hits>=target)winRound();else{K.speak(`${hits} friends! Let's try again!`);setTimeout(()=>{if(my===run)next()},1800)}return}
+    holes.forEach(h=>{if(h.up&&now>h.t)hide(h)});const ups=holes.filter(h=>h.up).length,maxUp=[1,2,3][round];
+    if(ups<maxUp&&Math.random()<.08+round*.03){const free=holes.filter(h=>!h.up);const h=K.pick(free);const k=odd&&Math.random()<.35?odd:K.pick(FR.filter(f=>f!==odd));show(h,k,now+[1300,1050,950][round])}
+    timer=setTimeout(tick,60)};tick();
+  say(odd?`Tap everyone except the ${K.label(odd).toLowerCase()}!`:"Tap the friends when they pop up!");}
+function show(h,k,until){h.k=k;h.up=true;h.t=until;h.el.querySelector("canvas")?.remove();const c=K.canvas(x=>K.animal(x,k,50,58,1.9,false,0,false),110);h.el.prepend(c);void h.el.offsetWidth;h.el.classList.add("up");h.el.setAttribute("aria-label",K.label(k))}
+function hide(h){h.up=false;h.el.classList.remove("up");h.el.setAttribute("aria-label","Empty hole")}
+function whack(i){const h=holes[i];if(!h||!h.up)return;K.actx();
+  if(odd&&h.k===odd){mistakes++;K.sfx.oops();K.speak(`Not the ${K.label(odd).toLowerCase()}!`);hide(h);return}
+  hits++;K.sfx.pop();const c=h.el.querySelector("canvas");if(c){const n=K.canvas(x=>K.animal(x,h.k,50,58,1.9,true,0,false),110);c.replaceWith(n)}setTimeout(()=>hide(h),180);
+  $("#sc").textContent=`★ ${hits} / ${target}`;if(hits===target){K.sfx.ding();K.toast("Got them all!")}}
+function winRound(){K.sfx.yay();K.speak(K.praise());round++;if(round>=TOTAL){dots();finishScreen("QUICK HANDS!","You found all the hiding friends!","வேகமான கைகள்!","bunny")}else setTimeout(next,1500)}
+function intro(){area.innerHTML=`<div class="start"><div class="art" id="sArt"></div><h2>Peekaboo</h2><p>Friends pop out of their holes. Tap them quickly before they hide!</p><button class="go pulse" id="bGo">Play!</button></div>`;
+  ["bunny","mouse","puppy"].forEach(n=>$("#sArt").append(K.art(n,64)));dots();say("Can you catch the hiding friends?");$("#bGo").onclick=()=>{K.actx();K.sfx.pop();begin()}}
+intro();
+
+K.sw();
+})();
+</script>
+</body>
+</html>
